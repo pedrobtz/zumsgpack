@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">zumsgpack</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,7 +41,7 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.0.0.9000" id="zumsgpack-0009000">zumsgpack 0.0.0.9000<a class="anchor" aria-label="anchor" href="#zumsgpack-0009000"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.1.0" id="zumsgpack-010">zumsgpack 0.1.0<a class="anchor" aria-label="anchor" href="#zumsgpack-010"></a></h2>
 <ul><li>Package identity: <code><a href="../reference/zumsgpack_info.html">zumsgpack_info()</a></code>, and links to zufast and zubin through <code>LinkingTo</code> (roadmap Stage 0).</li>
 <li>
 <code><a href="../reference/msgpack_validate.html">msgpack_validate()</a></code> checks MessagePack without building any R value: every head, length and count against the bytes there are, UTF-8 in every <code>str</code>, the timestamp extension’s three layouts, duplicate map keys by value, and the <code>max_depth</code>, <code>max_size</code> and <code>max_items</code> limits. Faults are classed conditions inheriting <code>zumsgpack_error</code>, with the byte offset (roadmap Stage 1).</li>
@@ -57,7 +57,7 @@
 <li>Arrays of numbers decode faster and with a third of the memory: the check skips runs of fixed-size scalars by the head table, and the build writes an all-number array straight into its vector (roadmap Stage 7).</li>
 <li>Documentation: a vignette on decoding untrusted MessagePack, a getting-started article and an examples article (roadmap Stage 8).</li>
 <li>
-<code><a href="../reference/msgpack_read.html">msgpack_read()</a></code> and <code><a href="../reference/msgpack_read_seq.html">msgpack_read_seq()</a></code> raise <code>zumsgpack_io_error</code>, with the cause, for a URL or file that cannot be opened, such as an HTTP 404, instead of an unclassed error after a warning. The failed connection is closed at once (zuxml#74).</li>
+<code><a href="../reference/msgpack_read.html">msgpack_read()</a></code> and <code><a href="../reference/msgpack_read_seq.html">msgpack_read_seq()</a></code> raise <code>zumsgpack_io_error</code>, with the cause, for a URL or file that cannot be opened, such as an HTTP 404, instead of an error with no class after a warning. The failed connection is closed at once.</li>
 <li>
 <code>msgpack_read_seq(each =)</code> holds every object to <code>max_size</code>, as documented, however the stream arrives: an object longer than <code>max_size</code> is now <code>zumsgpack_size_limit</code> at its offset, and never reaches <code>each</code>, also when all of it comes in one read. Before, only an object split across reads was refused (<a href="https://github.com/pedrobtz/zumsgpack/issues/35" class="external-link">#35</a>).</li>
 </ul></div>
