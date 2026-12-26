@@ -58,6 +58,8 @@
 <li>Documentation: a vignette on decoding untrusted MessagePack, a getting-started article and an examples article (roadmap Stage 8).</li>
 <li>
 <code><a href="../reference/msgpack_read.html">msgpack_read()</a></code> and <code><a href="../reference/msgpack_read_seq.html">msgpack_read_seq()</a></code> raise <code>zumsgpack_io_error</code>, with the cause, for a URL or file that cannot be opened, such as an HTTP 404, instead of an unclassed error after a warning. The failed connection is closed at once (zuxml#74).</li>
+<li>
+<code>msgpack_read_seq(each =)</code> holds every object to <code>max_size</code>, as documented, however the stream arrives: an object longer than <code>max_size</code> is now <code>zumsgpack_size_limit</code> at its offset, and never reaches <code>each</code>, also when all of it comes in one read. Before, only an object split across reads was refused (<a href="https://github.com/pedrobtz/zumsgpack/issues/35" class="external-link">#35</a>).</li>
 </ul></div>
   </main></div>
 
