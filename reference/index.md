@@ -46,5 +46,5 @@
   : Build information
 - [`zumsgpack`](https://pedrobtz.github.io/zumsgpack/reference/zumsgpack-package.md)
   [`zumsgpack-package`](https://pedrobtz.github.io/zumsgpack/reference/zumsgpack-package.md)
-  : zumsgpack: Deterministic and Secure 'MessagePack' Encoding and
+  : zumsgpack: Deterministic and Secure MessagePack Encoding and
   Decoding
