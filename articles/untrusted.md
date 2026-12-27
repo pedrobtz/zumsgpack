@@ -1,8 +1,10 @@
-# Decoding untrusted MessagePack
+# Decode untrusted MessagePack
 
 MessagePack usually arrives from somewhere you do not control: a network
 peer, a log shipper, a message queue. zumsgpack treats every input as
-hostile, and this vignette shows what that means in practice.
+hostile, and this vignette shows what that means in practice. It assumes
+you have done
+[`vignette("zumsgpack")`](https://pedrobtz.github.io/zumsgpack/articles/zumsgpack.md).
 
 ``` r
 
@@ -145,3 +147,8 @@ msgpack_annotate(msgpack_encode(list(alg = -7L, kid = "11", ts = as.POSIXct(0, t
 #> 19  a2             fixstr(2) "11"
 #> 20  31 31
 ```
+
+Every condition class and the fields it carries are listed in
+`?zumsgpack-conditions`, and what each value decodes to is in [How
+MessagePack maps to
+R](https://pedrobtz.github.io/zumsgpack/articles/mapping.html).

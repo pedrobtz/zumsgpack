@@ -8,6 +8,25 @@ large allocations. Encoding is deterministic: identical R objects always
 produce identical bytes. Timestamps convert to and from 'POSIXct', and
 extension types can be given meaning by user handlers.
 
+## Scope
+
+zumsgpack reads and writes MessagePack as its current specification
+defines it, and leaves out:
+
+- a text notation: MessagePack has none, and zumsgpack does not invent
+  one;
+
+- the pre-2013 `raw` type, which meant text and bytes alike: every `str`
+  is read as text and must be valid UTF-8, and bytes are `bin`;
+
+- a schema language;
+
+- a canonical form: the specification defines none, so the rules under
+  "Deterministic encoding" in
+  [`msgpack_encode()`](https://pedrobtz.github.io/zumsgpack/reference/msgpack_encode.md)
+  are zumsgpack's own, and another decoder is not entitled to expect
+  them.
+
 ## See also
 
 Useful links:

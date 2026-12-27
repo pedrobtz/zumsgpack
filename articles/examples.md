@@ -1,11 +1,16 @@
-# Examples and recipes
+# Recipes
 
 ``` r
 
 library(zumsgpack)
 ```
 
-## Nanosecond timestamps
+Each recipe answers one task that comes up when a protocol speaks
+MessagePack, and can be read on its own. They assume you have done
+[`vignette("zumsgpack")`](https://pedrobtz.github.io/zumsgpack/articles/zumsgpack.md),
+and use functions and arguments it introduces.
+
+## Keep a timestamp’s nanoseconds
 
 A `POSIXct` is a double, which near 2026 resolves about 2^-22 seconds,
 so a timestamp’s nanoseconds survive only approximately. When they
@@ -34,7 +39,7 @@ msgpack_decode(b, ext_handlers = list("-1" = timestamp_fields))
 #>  1514862245   678901234
 ```
 
-## A type of your own
+## Send a type of your own
 
 An extension type carries bytes under a number from 0 to 127 that both
 sides agree on.
@@ -72,7 +77,7 @@ msgpack_decode(b, ext_handlers = list("37" = function(data) structure(data, clas
 #> <uuid> 6ba7b810-9dad-11d1-80b4-00c04fd430c8
 ```
 
-## A Fluentd forward stream
+## Read a Fluentd forward stream
 
 Fluentd’s forward protocol sends `[tag, [[time, record], ...]]` messages
 back to back, with the time as an `EventTime` extension (type 0: 32-bit
@@ -108,27 +113,25 @@ msgpack_read_seq(con, ext_handlers = list("0" = as_time), each = function(m) {
 close(con)
 ```
 
-## Tables
+## Decode MessagePack inside other framing
 
-An array of records – one map per row, the way most services send a
-table – becomes a data frame with `data_frame = TRUE`. A key a row lacks
-is `NA`, and a column of mixed kinds is a list column:
+When MessagePack sits inside other framing, such as a payload after a
+fixed header or the first message of a buffer that may hold more,
+[`msgpack_decode_prefix()`](https://pedrobtz.github.io/zumsgpack/reference/msgpack_decode_prefix.md)
+decodes the first object and reports how many bytes it used, without
+reading what follows.
 
 ``` r
 
-rows <- msgpack_encode(list(
-  list(id = 1L, name = "a", score = 1.5),
-  list(id = 2L, name = "b"),
-  list(id = 3L, score = NULL, tags = c("x", "y"))
-))
-msgpack_decode(rows, data_frame = TRUE)
-#>   id name score tags
-#> 1  1    a   1.5 NULL
-#> 2  2    b    NA NULL
-#> 3  3 <NA>    NA x, y
+x <- c(msgpack_encode(1:2), as.raw(c(0xde, 0xad, 0xbe, 0xef)))
+r <- msgpack_decode_prefix(x)
+r$value
+#> [1] 1 2
+x[-seq_len(r$consumed)]
+#> [1] de ad be ef
 ```
 
-## MessagePack or CBOR
+## Switch between MessagePack and CBOR
 
 zumsgpack follows zucbor’s design: the same check-then-build decoder,
 the same limits, the same mapping to R and the same deterministic
@@ -138,5 +141,18 @@ encoder. A protocol that can speak either changes a prefix:
 
 x <- list(alg = -7L, kid = "11", when = as.POSIXct(0, tz = "UTC"))
 str(zucbor::cbor_decode(zucbor::cbor_encode(x)))
+#> List of 3
+#>  $ alg : int -7
+#>  $ kid : chr "11"
+#>  $ when: POSIXct[1:1], format: "1970-01-01"
 str(msgpack_decode(msgpack_encode(x)))
+#> List of 3
+#>  $ alg : int -7
+#>  $ kid : chr "11"
+#>  $ when: POSIXct[1:1], format: "1970-01-01"
 ```
+
+How each value maps is in [How MessagePack maps to
+R](https://pedrobtz.github.io/zumsgpack/articles/mapping.md), and how to
+bound what an input can cost is in
+[`vignette("untrusted")`](https://pedrobtz.github.io/zumsgpack/articles/untrusted.md).
