@@ -214,13 +214,20 @@ limits. <code><a href="as_msgpack.html">as_msgpack()</a></code> is the encoding 
 <p>With <code>data_frame = TRUE</code>, an array of maps – the usual way to send a
 table, one map per row – becomes a data frame. Its columns are the
 union of the keys, in the order they are first seen; a key a row lacks
-is <code>NA</code>; and each column simplifies by the same rules as an array, so a
+is read as <code>nil</code>, so <code>NA</code> in an atomic column and <code>NULL</code> in a list
+column; and each column simplifies by the same rules as an array, so a
 column of mixed kinds is a list column. Row names are not kept, since
 the format has none. Rows that share no keys make a frame with as many
 columns as rows, quadratic in the input, so the number of cells is
 checked against <code>max_cells</code> before anything is allocated
 (<code>zumsgpack_cell_limit</code>). Arrays of any other shape decode as without
 the option, and so does an empty array.</p>
+<p><code>data_frame = TRUE</code> takes precedence over the other options for the
+maps that become rows: with <code>map_keys = "map"</code> they still become a data
+frame, not a list of <code>msgpack_map</code>s, and with <code>simplify = "none"</code> a data
+frame whose every column is a list column. <code>map_keys</code> and <code>simplify</code>
+still apply to the values in the cells. An array of empty maps, such as
+<code>[{}, {}]</code>, is a data frame with as many rows and no columns.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

@@ -175,8 +175,8 @@ order.</p>
 </h2>
 <p>MessagePack streams are objects back to back with no framing. With
 <code>msgpack_read_seq(each =)</code> each object is checked whole,
-decoded and passed on as soon as its last byte arrives, so memory is
-bounded by the largest object rather than the stream, and the limits
+decoded and passed on once the read that completes it returns, so memory
+is bounded by the largest object rather than the stream, and the limits
 apply to each object on its own:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".msgpack"</span><span class="op">)</span></span>
@@ -191,6 +191,11 @@ apply to each object on its own:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">path</span><span class="op">)</span></span></code></pre></div>
 <p>A malformed object stops the read with its offset in the stream,
 after the objects before it have been passed on.</p>
+<p>A read asks for 64 KiB at a time. On a blocking connection it returns
+only when they have arrived or the input has ended, so an object can
+wait for the bytes after it; on a non-blocking one, as
+<code><a href="https://rdrr.io/r/base/connections.html" class="external-link">socketConnection()</a></code> opens by default, it returns what has
+arrived, and an object is passed on soon after its last byte.</p>
 </div>
 <div class="section level2">
 <h2 id="seeing-the-bytes">Seeing the bytes<a class="anchor" aria-label="anchor" href="#seeing-the-bytes"></a>

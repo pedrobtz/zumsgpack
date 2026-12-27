@@ -177,14 +177,22 @@ is the encoding half.
 
 With `data_frame = TRUE`, an array of maps – the usual way to send a
 table, one map per row – becomes a data frame. Its columns are the union
-of the keys, in the order they are first seen; a key a row lacks is
-`NA`; and each column simplifies by the same rules as an array, so a
-column of mixed kinds is a list column. Row names are not kept, since
-the format has none. Rows that share no keys make a frame with as many
-columns as rows, quadratic in the input, so the number of cells is
-checked against `max_cells` before anything is allocated
-(`zumsgpack_cell_limit`). Arrays of any other shape decode as without
-the option, and so does an empty array.
+of the keys, in the order they are first seen; a key a row lacks is read
+as `nil`, so `NA` in an atomic column and `NULL` in a list column; and
+each column simplifies by the same rules as an array, so a column of
+mixed kinds is a list column. Row names are not kept, since the format
+has none. Rows that share no keys make a frame with as many columns as
+rows, quadratic in the input, so the number of cells is checked against
+`max_cells` before anything is allocated (`zumsgpack_cell_limit`).
+Arrays of any other shape decode as without the option, and so does an
+empty array.
+
+`data_frame = TRUE` takes precedence over the other options for the maps
+that become rows: with `map_keys = "map"` they still become a data
+frame, not a list of `msgpack_map`s, and with `simplify = "none"` a data
+frame whose every column is a list column. `map_keys` and `simplify`
+still apply to the values in the cells. An array of empty maps, such as
+`[{}, {}]`, is a data frame with as many rows and no columns.
 
 ## See also
 

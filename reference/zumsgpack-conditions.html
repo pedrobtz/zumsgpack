@@ -58,7 +58,16 @@ Every class below inherits from <code>zumsgpack_error</code>.</p>
 <dl><dt><code>zumsgpack_invalid_argument</code></dt>
 <dd><p>An argument was unusable: an input
 that is not a raw vector, a flag that is not <code>TRUE</code> or <code>FALSE</code>, or a
-limit that is not a positive whole number within its range.</p></dd>
+limit that is not a positive whole number within its range, or is a
+classed one such as a bit64 <code>integer64</code>. When
+encoding, also a value in <code>x</code> that cannot be written as it is: names
+that are partly missing, <code>NA</code> or empty; a string that is not valid
+UTF-8, cannot be translated to UTF-8 exactly or is marked <code>"bytes"</code>;
+a factor code with no level; a <code>msgpack_map</code>, <code>msgpack_ext</code>,
+<code>msgpack_bigint</code> or data frame not in the form its constructor
+gives, such as a type -1 ext whose payload is not a timestamp, a
+<code>msgpack_bigint</code> that is not character or a data frame that is not
+a list; or a data frame column without one element per row.</p></dd>
 
 <dt><code>zumsgpack_parse_error</code></dt>
 <dd><p>The input is not well-formed
@@ -78,7 +87,11 @@ payload is not 4, 8 or 12 bytes or whose nanoseconds exceed
 
 <dt><code>zumsgpack_unrepresentable</code></dt>
 <dd><p>The input is valid but holds a value
-R cannot, such as a <code>str</code> containing U+0000.</p></dd>
+R cannot, such as a <code>str</code> containing U+0000. When encoding, <code>x</code>
+holds a value MessagePack cannot: a <code>msgpack_bigint</code> outside -2^63 ..
+2^64 - 1, a time outside a timestamp's 64-bit seconds, or a string,
+raw vector, ext payload, array or map longer than 2^32 - 1. Running
+out of memory for the encoding is reported with this class too.</p></dd>
 
 <dt><code>zumsgpack_unsupported_type</code></dt>
 <dd><p>An R value with no MessagePack
@@ -98,7 +111,8 @@ or file that cannot be opened, such as one that answers HTTP 404, or a
 connection whose read raises an error.</p></dd>
 
 
-</dl><p>A condition raised while checking input carries <code>offset</code>, the 0-based
+</dl><p>A fault while encoding says so: its message starts "cannot encode <code>x</code>".</p>
+<p>A condition raised while checking input carries <code>offset</code>, the 0-based
 byte offset of the object at fault, and <code>status</code>, the name of the
 underlying status, such as <code>"ZMP_ERR_TRUNCATED"</code>. It is there for
 diagnostics: branch on the class, not on it. A limit error also carries

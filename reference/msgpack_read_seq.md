@@ -23,7 +23,8 @@ msgpack_read_seq(file, ..., each = NULL, max_size = 64 * 1024^2)
   [`msgpack_decode_seq()`](https://pedrobtz.github.io/zumsgpack/reference/msgpack_decode.md):
   `simplify`, `map_keys`, `ext`, `big_integers`, `duplicate_keys`,
   `max_depth`, `max_items`, `ext_handlers`, `data_frame` and
-  `max_cells`.
+  `max_cells`. They are checked before the input is opened, and any
+  other argument is `zumsgpack_invalid_argument`.
 
 - each:
 
@@ -46,16 +47,32 @@ it, and decoded as
 would: a list with one element per object.
 
 With `each`, a function of one argument, the input is read in blocks and
-each object is checked whole, decoded and passed to `each` as soon as
-its last byte has arrived; nothing accumulates, and the call returns the
-number of objects read. Memory is then bounded by the largest object,
-not the stream: `max_size` and `max_items` apply to each object on its
-own. An object is never decoded before all of it has been checked, so
-`each` never sees part of one. A malformed object stops the read with a
-classed condition whose `offset` is its position in the stream; the
-objects before it have already been passed on. The stream ending inside
-an object is `zumsgpack_parse_error` at that object's offset. An error
-raised by `each` itself propagates unchanged.
+each object is checked whole, decoded and passed to `each`; nothing
+accumulates, and the call returns the number of objects read. Memory is
+then bounded by the largest object, not the stream: `max_size` and
+`max_items` apply to each object on its own. An object is never decoded
+before all of it has been checked, so `each` never sees part of one. A
+malformed object, or one R cannot hold, stops the read with a classed
+condition whose `offset` is its position in the stream, and an extension
+handler's error stops it too, each once every object before it has been
+passed on. The stream ending inside an object is `zumsgpack_parse_error`
+at that object's offset. An error raised by `each` itself propagates
+unchanged.
+
+An object reaches `each` once the read that completes it returns. Each
+read asks for 65,536 bytes, or for as many as are already held of an
+object not yet complete if that is more. On a blocking connection a read
+returns when that many bytes have arrived or the input has ended, so an
+object can wait for bytes sent after it: a peer that sends a request and
+waits for the answer waits until it has sent 64 KiB more or closed the
+connection. On a non-blocking connection, which
+[`socketConnection()`](https://rdrr.io/r/base/connections.html) opens by
+default, a read returns the bytes that have arrived, and one that finds
+none waits for more, as for
+[`msgpack_read()`](https://pedrobtz.github.io/zumsgpack/reference/msgpack_read.md);
+each object then reaches `each` soon after its last byte arrives. A
+blocking connection's own `timeout`, expiring between two objects, ends
+the read as if the peer had closed it (#99).
 
 ## See also
 

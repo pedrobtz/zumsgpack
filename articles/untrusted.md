@@ -95,9 +95,9 @@ a `msgpack_map`, which keeps every entry in order.
 
 MessagePack streams are objects back to back with no framing. With
 `msgpack_read_seq(each =)` each object is checked whole, decoded and
-passed on as soon as its last byte arrives, so memory is bounded by the
-largest object rather than the stream, and the limits apply to each
-object on its own:
+passed on once the read that completes it returns, so memory is bounded
+by the largest object rather than the stream, and the limits apply to
+each object on its own:
 
 ``` r
 
@@ -115,6 +115,13 @@ unlink(path)
 
 A malformed object stops the read with its offset in the stream, after
 the objects before it have been passed on.
+
+A read asks for 64 KiB at a time. On a blocking connection it returns
+only when they have arrived or the input has ended, so an object can
+wait for the bytes after it; on a non-blocking one, as
+[`socketConnection()`](https://rdrr.io/r/base/connections.html) opens by
+default, it returns what has arrived, and an object is passed on soon
+after its last byte.
 
 ## Seeing the bytes
 

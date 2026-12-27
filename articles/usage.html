@@ -204,7 +204,7 @@ by a text rendering of them.</p>
 <span><span class="co">#&gt; [1] "two"</span></span>
 <span><span class="fu"><a href="../reference/msgpack_decode.html">msgpack_decode</a></span><span class="op">(</span><span class="fu"><a href="../reference/msgpack_encode.html">msgpack_encode</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>a <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span><span class="op">)</span>, map_keys <span class="op">=</span> <span class="st">"map"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; &lt;msgpack_map: 1 entry&gt;</span></span>
-<span><span class="co">#&gt; [[a]]</span></span>
+<span><span class="co">#&gt; [["a"]]</span></span>
 <span><span class="co">#&gt; [1] 1</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -331,9 +331,11 @@ oversized file fails rather than filling memory.</p>
 <span><span class="co">#&gt; [1] "x"</span></span></code></pre></div>
 <p><code><a href="../reference/msgpack_read_seq.html">msgpack_read_seq()</a></code> reads objects written back to back.
 Without <code>each</code> it returns a list; with <code>each</code>,
-every object is checked whole, decoded and passed to your function as
-soon as it arrives, so memory is bounded by the largest object rather
-than the whole stream.</p>
+every object is checked whole, decoded and passed to your function once
+the read that completes it returns, so memory is bounded by the largest
+object rather than the whole stream. Reads are of 64 KiB, so on a
+blocking connection an object can wait for the bytes after it;
+<code><a href="../reference/msgpack_read_seq.html">?msgpack_read_seq</a></code> says when it is passed on.</p>
 <div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/readBin.html" class="external-link">writeBin</a></span><span class="op">(</span><span class="fu"><a href="../reference/msgpack_encode.html">msgpack_encode_seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>seq <span class="op">=</span> <span class="va">i</span>, ok <span class="op">=</span> <span class="va">i</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="fl">2</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, <span class="va">path</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/msgpack_read_seq.html">msgpack_read_seq</a></span><span class="op">(</span><span class="va">path</span><span class="op">)</span><span class="op">[[</span><span class="fl">2</span><span class="op">]</span><span class="op">]</span></span>

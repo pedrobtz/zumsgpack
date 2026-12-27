@@ -104,7 +104,11 @@ C++ runtime.
 ## Classes of your own
 
 - [`as_msgpack()`](https://pedrobtz.github.io/zumsgpack/reference/as_msgpack.md)
-  : Teach msgpack_encode() a class
+  :
+
+  Teach
+  [`msgpack_encode()`](https://pedrobtz.github.io/zumsgpack/reference/msgpack_encode.md)
+  a class
 
 ## Values without an R type
 

@@ -77,7 +77,8 @@ are encoded one after another, as objects back to back.</p></dd>
 <dt id="arg-auto-unbox">auto_unbox<a class="anchor" aria-label="anchor" href="#arg-auto-unbox"></a></dt>
 <dd><p>If <code>TRUE</code>, a length-one atomic vector is a single
 value; if <code>FALSE</code>, it is an array of one. Names used as map keys are
-always single strings.</p></dd>
+always single strings, and a <code><a href="msgpack-values.html">msgpack_map()</a></code>'s keys are always
+encoded as under <code>auto_unbox = TRUE</code>.</p></dd>
 
 
 <dt id="arg-max-depth">max_depth<a class="anchor" aria-label="anchor" href="#arg-max-depth"></a></dt>
@@ -100,20 +101,40 @@ changes the value their users see.</p></dd>
     <div class="section level2">
     <h2 id="r-to-messagepack">R to MessagePack<a class="anchor" aria-label="anchor" href="#r-to-messagepack"></a></h2>
 
-<table class="table table"><tr><td>R</td><td>MessagePack</td></tr><tr><td><code>NULL</code>, <code>NA</code> of any type</td><td><code>nil</code></td></tr><tr><td><code>TRUE</code>, <code>FALSE</code></td><td><code>true</code>, <code>false</code></td></tr><tr><td><code>integer</code></td><td>the smallest integer form</td></tr><tr><td><code>double</code>, whole, within -2^63 .. 2^64 - 1, not <code>-0</code></td><td>the smallest integer form</td></tr><tr><td>any other <code>double</code>, including <code>NaN</code>, <code>Inf</code> and <code>-0</code></td><td><code>float 64</code> (see <code>floats</code>)</td></tr><tr><td><code>character</code></td><td><code>str</code>, UTF-8</td></tr><tr><td><code>raw</code></td><td>one <code>bin</code>, whatever its length</td></tr><tr><td><code>factor</code></td><td>its labels, as <code>str</code></td></tr><tr><td><code>POSIXct</code></td><td>ext -1, the smallest of the three timestamp layouts that holds it</td></tr><tr><td><code>Date</code></td><td>ext -1 at midnight UTC</td></tr><tr><td><code>msgpack_bigint</code></td><td>the integer form if within -2^63 .. 2^64 - 1, else refused</td></tr><tr><td><code>msgpack_map</code>, <code>msgpack_ext</code></td><td>a map, an ext</td></tr><tr><td>unnamed list or vector</td><td>array</td></tr><tr><td>fully named list or vector</td><td>map with <code>str</code> keys</td></tr><tr><td><code>data.frame</code></td><td>array of maps, one per row</td></tr></table><p>A length-one atomic vector is a single value, not an array, unless it is
+<table class="table table"><tr><td>R</td><td>MessagePack</td></tr><tr><td><code>NULL</code>, <code>NA</code> of a supported type</td><td><code>nil</code></td></tr><tr><td><code>TRUE</code>, <code>FALSE</code></td><td><code>true</code>, <code>false</code></td></tr><tr><td><code>integer</code></td><td>the smallest integer form</td></tr><tr><td><code>double</code>, whole, within -2^63 .. 2^64 - 1, not <code>-0</code></td><td>the smallest integer form</td></tr><tr><td>any other <code>double</code>, including <code>NaN</code>, <code>Inf</code> and <code>-0</code></td><td><code>float 64</code> (see <code>floats</code>)</td></tr><tr><td><code>character</code></td><td><code>str</code>, UTF-8</td></tr><tr><td><code>raw</code></td><td>one <code>bin</code>, whatever its length</td></tr><tr><td><code>factor</code></td><td>its labels, as <code>str</code></td></tr><tr><td><code>POSIXct</code></td><td>ext -1, the smallest of the three timestamp layouts that holds it</td></tr><tr><td><code>Date</code></td><td>ext -1 at midnight UTC of its day</td></tr><tr><td><code>msgpack_bigint</code></td><td>the integer form if within -2^63 .. 2^64 - 1, else refused</td></tr><tr><td><code>msgpack_map</code>, <code>msgpack_ext</code></td><td>a map, an ext</td></tr><tr><td>unnamed list or vector</td><td>array</td></tr><tr><td>fully named list or vector</td><td>map with <code>str</code> keys</td></tr><tr><td><code>data.frame</code></td><td>array of maps, one per row</td></tr></table><p>A length-one atomic vector is a single value, not an array, unless it is
 wrapped in <code><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I()</a></code> or <code>auto_unbox = FALSE</code>. A matrix is a flat array in
 column-major order. A data frame is an array with one map per row, keyed
-by the column names; <code>NA</code> is <code>nil</code>, and row names are not written. An
+by the column names; <code>NA</code> is <code>nil</code>, and row names are not written,
+though they give the number of rows, which every column must match. An
 object whose class zumsgpack does not know goes through <code><a href="as_msgpack.html">as_msgpack()</a></code>
 first, so a method can say how to write it; without one it is written as
-its underlying type.</p>
-<p>Whole doubles become integers because R has no integer literal: <code>-7</code>
-written in R is a double, and as a float it would be a different value
-from the integer a protocol expects. So <code>1L</code> and <code>1</code> encode identically.</p>
+its underlying type. A data frame column of such a class goes through it
+once, whole, and must come back with one element per row; a list column
+of such a class that no method converts, such as a vctrs record, is
+refused, since its elements are its fields, not its rows (an unclassed
+or <code><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I()</a></code> list column is a list column).</p>
+<p>Text is written as UTF-8, exactly. An ASCII string is written as it is;
+one marked UTF-8 must be valid UTF-8; one marked latin1 is translated as
+R reads latin1, as Windows-1252; an unmarked one is read in the
+session's encoding (<code><a href="https://rdrr.io/r/base/l10n_info.html" class="external-link">l10n_info()</a></code>), so mark it with <code><a href="https://rdrr.io/r/base/Encoding.html" class="external-link">enc2utf8()</a></code> for
+bytes that do not depend on the session. A string that cannot be written
+exactly is <code>zumsgpack_invalid_argument</code>: invalid UTF-8, a latin1 byte
+Windows-1252 has no character for (0x81, 0x8d, 0x8f, 0x90, 0x9d), an
+unmarked string the session's encoding cannot translate, or one marked
+<code>"bytes"</code>. The encoder never writes an escape such as R's <code>&lt;81&gt;</code>. Names
+and factor levels follow the same rule.</p>
+<p>Whole doubles become integers because an R number is a double unless
+it is written with <code>L</code>: <code>-7</code> written in R is a double, and as a float it
+would be a different value from the integer a protocol expects. So <code>1L</code>
+and <code>1</code> encode identically.</p>
 <p>These have no MessagePack form and raise <code>zumsgpack_unsupported_type</code>:
-complex numbers, functions, environments, external pointers, S4 objects,
-<code>POSIXlt</code> (convert with <code><a href="https://rdrr.io/r/base/as.POSIXlt.html" class="external-link">as.POSIXct()</a></code>) and a data frame column that is
-itself a matrix. Names that are partly
+complex numbers, functions, environments, external pointers, S4 objects
+(one that extends a basic type included) that no <code><a href="as_msgpack.html">as_msgpack()</a></code> method
+converts, <code>POSIXlt</code> (convert with <code><a href="https://rdrr.io/r/base/as.POSIXlt.html" class="external-link">as.POSIXct()</a></code>), and a data frame
+column that is itself a data frame, a matrix, <code>POSIXlt</code>, a list of a
+class no method converts, or of a type with no row-by-row form, such as
+<code>NULL</code>, a function or a raw vector (a list column of data frames is
+fine). Names that are partly
 missing, <code>NA</code> or empty are <code>zumsgpack_invalid_argument</code>, and two keys
 that encode identically are <code>zumsgpack_duplicate_key</code>.</p>
     </div>
@@ -144,7 +165,8 @@ platforms, which a signature or a content hash over the bytes needs.</p>
 
 <p>Decoding what <code>msgpack_encode()</code> wrote gives back the value, except
 that: <code>NA</code> comes back as <code>NULL</code>, or <code>NA</code> of the vector's type; a whole
-double comes back as an integer; <code>list(1L)</code> and <code>1L</code> both encode as <code>1</code>;
+double comes back as an integer; a list whose elements agree comes back
+as an atomic vector, <code>list(1L, 2L)</code> as <code>1:2</code> and <code>list(1L)</code> as <code>I(1L)</code>;
 a <code>NaN</code> payload is not kept; a <code>float 32</code> input re-encodes as <code>float 64</code>
 unless <code>floats = "shortest"</code>; a factor comes back as its labels; a
 <code>Date</code> comes back as a <code>POSIXct</code> at midnight UTC; a <code>POSIXct</code> keeps its

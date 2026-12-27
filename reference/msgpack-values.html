@@ -66,7 +66,8 @@ values back.</p>
 
 <dl><dt id="arg-keys-values">keys, values<a class="anchor" aria-label="anchor" href="#arg-keys-values"></a></dt>
 <dd><p>Lists (or vectors, taken element by element) of equal
-length.</p></dd>
+length. One <code>msgpack_map</code>, <code>msgpack_ext</code> or data frame is refused: wrap
+it in <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code> to make it one key or one value.</p></dd>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
@@ -78,7 +79,7 @@ length.</p></dd>
 
 
 <dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>Decimal strings or whole numbers.</p></dd>
+<dd><p>Decimal strings, whole numbers, or a bit64 <code>integer64</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -91,15 +92,36 @@ length.</p></dd>
 
 <ul><li><p><code>msgpack_map()</code> is a map whose keys are not all non-empty, unique
 <code>str</code>s: integer keys, for example. <code>keys</code> and <code>values</code> are lists of
-equal length, in order.</p></li>
+equal length, in order. It prints each value under its key, the key
+as the encoder would write it and whatever the session's options:
+strings quoted and escaped, numbers in the fewest digits that read
+back exactly, an array as <code>[..]</code> and a map as <code>{..}</code>.</p></li>
 <li><p><code>msgpack_ext()</code> is an extension object: <code>type</code>, a whole number from
 -128 to 127, and <code>data</code>, its payload as a raw vector. Type -1 is the
-timestamp; the other negative types are reserved by the specification.</p></li>
+timestamp, so its <code>data</code> must be one: 4, 8 or 12 bytes, with
+nanoseconds below 10^9 in the two layouts that carry them. The other
+negative types are reserved by the specification.</p></li>
 <li><p><code>msgpack_bigint()</code> is an integer outside what a double holds exactly,
 stored as canonical decimal text. It accepts decimal strings, or whole
-numbers within 2^53. MessagePack holds integers from -2^63 to 2^64 - 1,
-and the encoder refuses one outside that range.</p></li>
-</ul></div>
+numbers within 2^53, or a bit64 <code>integer64</code>, by its digits. An empty
+input gives an empty <code>msgpack_bigint</code>. MessagePack holds integers from
+-2^63 to 2^64 - 1, and the encoder refuses one outside that range.</p></li>
+</ul><p>A <code>msgpack_bigint</code> keeps its class through <code>[</code>, <code>[[</code>, <code><a href="https://rdrr.io/r/base/list.html" class="external-link">as.list()</a></code>,
+<code><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep()</a></code>, and <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> when its first argument is one, so its elements stay
+integers wherever they go: <code>msgpack_map(&lt;msgpack_bigint&gt;, values)</code> writes
+integer keys. <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> takes other <code>msgpack_bigint</code>s, whole numbers within
+2^53, decimal strings and <code>NULL</code>, and refuses anything else as
+<code>zumsgpack_invalid_argument</code>.</p>
+<p>Comparison is exact: <code>==</code>, <code>!=</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, and through them
+<code><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort()</a></code>, <code><a href="https://rdrr.io/r/base/order.html" class="external-link">order()</a></code>, <code><a href="https://rdrr.io/r/base/rank.html" class="external-link">rank()</a></code>, <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min()</a></code>, <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max()</a></code> and <code><a href="https://rdrr.io/r/base/range.html" class="external-link">range()</a></code>, compare
+values by sign, number of digits and then digits, never as text (where
+<code>"9"</code> sorts after <code>"10"</code>) nor as doubles (which tie beyond 2^53). The
+other side of a comparison is converted as <code>msgpack_bigint()</code> converts
+it. Arithmetic, <code><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum()</a></code>, <code><a href="https://rdrr.io/r/base/prod.html" class="external-link">prod()</a></code> and the <code>Math</code> functions such as
+<code><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs()</a></code> are <code>zumsgpack_invalid_argument</code>, since a double does not hold
+every value: convert with <code><a href="https://rdrr.io/r/base/double.html" class="external-link">as.double()</a></code> first, accepting its rounding
+beyond 2^53.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>

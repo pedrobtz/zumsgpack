@@ -70,7 +70,9 @@ says that this is one.</p>
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Arguments passed on to <code><a href="msgpack_decode.html">msgpack_decode_seq()</a></code>: <code>simplify</code>,
 <code>map_keys</code>, <code>ext</code>, <code>big_integers</code>, <code>duplicate_keys</code>, <code>max_depth</code>,
-<code>max_items</code>, <code>ext_handlers</code>, <code>data_frame</code> and <code>max_cells</code>.</p></dd>
+<code>max_items</code>, <code>ext_handlers</code>, <code>data_frame</code> and <code>max_cells</code>. They are
+checked before the input is opened, and any other argument is
+<code>zumsgpack_invalid_argument</code>.</p></dd>
 
 
 <dt id="arg-each">each<a class="anchor" aria-label="anchor" href="#arg-each"></a></dt>
@@ -92,16 +94,29 @@ objects read, invisibly.</p>
 it, and decoded as <code><a href="msgpack_decode.html">msgpack_decode_seq()</a></code> would: a list with one element
 per object.</p>
 <p>With <code>each</code>, a function of one argument, the input is read in blocks
-and each object is checked whole, decoded and passed to <code>each</code> as soon as
-its last byte has arrived; nothing accumulates, and the call returns the
-number of objects read. Memory is then bounded by the largest object,
-not the stream: <code>max_size</code> and <code>max_items</code> apply to each object on its
-own. An object is never decoded before all of it has been checked, so
-<code>each</code> never sees part of one. A malformed object stops the read with a
-classed condition whose <code>offset</code> is its position in the stream; the
-objects before it have already been passed on. The stream ending inside
-an object is <code>zumsgpack_parse_error</code> at that object's offset. An error
-raised by <code>each</code> itself propagates unchanged.</p>
+and each object is checked whole, decoded and passed to <code>each</code>; nothing
+accumulates, and the call returns the number of objects read. Memory is
+then bounded by the largest object, not the stream: <code>max_size</code> and
+<code>max_items</code> apply to each object on its own. An object is never decoded
+before all of it has been checked, so <code>each</code> never sees part of one. A
+malformed object, or one R cannot hold, stops the read with a classed
+condition whose <code>offset</code> is its position in the stream, and an
+extension handler's error stops it too, each once every object before
+it has been passed on. The stream ending inside an object is
+<code>zumsgpack_parse_error</code> at that object's offset. An error raised by
+<code>each</code> itself propagates unchanged.</p>
+<p>An object reaches <code>each</code> once the read that completes it returns. Each
+read asks for 65,536 bytes, or for as many as are already held of an
+object not yet complete if that is more. On a blocking connection a
+read returns when that many bytes have arrived or the input has ended,
+so an object can wait for bytes sent after it: a peer that sends a
+request and waits for the answer waits until it has sent 64 KiB more or
+closed the connection. On a non-blocking connection, which
+<code><a href="https://rdrr.io/r/base/connections.html" class="external-link">socketConnection()</a></code> opens by default, a read returns the bytes that
+have arrived, and one that finds none waits for more, as for
+<code><a href="msgpack_read.html">msgpack_read()</a></code>; each object then reaches <code>each</code> soon after its last
+byte arrives. A blocking connection's own <code>timeout</code>, expiring between
+two objects, ends the read as if the peer had closed it (#99).</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

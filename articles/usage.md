@@ -174,7 +174,7 @@ msgpack_decode(b, map_keys = "string")
 #> [1] "two"
 msgpack_decode(msgpack_encode(list(a = 1L)), map_keys = "map")
 #> <msgpack_map: 1 entry>
-#> [[a]]
+#> [["a"]]
 #> [1] 1
 ```
 
@@ -328,8 +328,11 @@ msgpack_read(path)
 [`msgpack_read_seq()`](https://pedrobtz.github.io/zumsgpack/reference/msgpack_read_seq.md)
 reads objects written back to back. Without `each` it returns a list;
 with `each`, every object is checked whole, decoded and passed to your
-function as soon as it arrives, so memory is bounded by the largest
-object rather than the whole stream.
+function once the read that completes it returns, so memory is bounded
+by the largest object rather than the whole stream. Reads are of 64 KiB,
+so on a blocking connection an object can wait for the bytes after it;
+[`?msgpack_read_seq`](https://pedrobtz.github.io/zumsgpack/reference/msgpack_read_seq.md)
+says when it is passed on.
 
 ``` r
 
