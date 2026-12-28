@@ -60,3 +60,5 @@ First release.
 * A vignette on decoding untrusted MessagePack, a Get started vignette,
   and website articles on how MessagePack maps to R and on recipes:
   nanosecond timestamps, a type of your own, a Fluentd forward stream.
+
+<!-- Pilot of changed-lines mutation testing: a documentation-only change. -->
