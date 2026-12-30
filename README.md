@@ -2,10 +2,11 @@
 
 **zumsgpack has moved into [zucbor](https://github.com/pedrobtz/zucbor).**
 Since 30 December 2026, zucbor encodes and decodes both CBOR and
-MessagePack, with the same `msgpack_*()` functions. Install it instead:
+MessagePack, with the same `msgpack_*()` functions. Until zucbor 0.2.0 is
+released, install it from GitHub:
 
 ```r
-install.packages("zucbor", repos = c("https://pedrobtz.r-universe.dev", "https://cloud.r-project.org"))
+pak::pak("pedrobtz/zucbor")
 ```
 
 This repository is archived and keeps the history up to the move. Issues
